@@ -4,12 +4,15 @@
     Excel for the web (SharePoint or OneDrive) instead of as loose CSV files.
 
 .DESCRIPTION
-    -ToWorkbook reads users.csv, groups.csv, memberships.csv and contacts.csv from -Path and
+    -ToWorkbook reads users.csv, groups.csv, memberships.csv, contacts.csv and guests.csv from -Path and
     writes one workbook with a sheet per file. Each sheet is an Excel table, with a frozen
     header row, drop-down lists for the fixed values (Status, Type, Role, yes/no and so on)
     and a check that email addresses are lowercase. The first sheet explains the rules.
 
-    -ToCsv reads the workbook and writes the four CSVs into a NEW folder, so nothing you
+    guests.csv is optional: if it is missing, or the workbook has no Guests sheet yet, the
+    Guests sheet or CSV is written empty (headers only).
+
+    -ToCsv reads the workbook and writes the five CSVs into a NEW folder, so nothing you
     already have is overwritten. Copy the CSVs next to Sync-M365.ps1 once you have looked
     at them.
 
@@ -52,16 +55,23 @@ $sheets = [ordered]@{
     Groups      = @{ File = 'groups.csv';      Table = 'tblGroups' }
     Memberships = @{ File = 'memberships.csv'; Table = 'tblMemberships' }
     Contacts    = @{ File = 'contacts.csv';    Table = 'tblContacts' }
+    Guests      = @{ File = 'guests.csv';      Table = 'tblGuests'; Optional = $true; Columns = @('Email', 'DisplayName', 'GroupName') }
 }
 
 if ($ToCsv) {
     if (-not (Test-Path $Workbook)) { throw "Cannot find $Workbook" }
     if (-not $OutDir) { $OutDir = Join-Path $PSScriptRoot ('from-workbook-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
     $null = New-Item -ItemType Directory -Path $OutDir
+    $present = @((Get-ExcelSheetInfo -Path $Workbook).Name)
     foreach ($name in $sheets.Keys) {
-        $rows = @(Import-Excel -Path $Workbook -WorksheetName $name | Where-Object {
-            ($_.PSObject.Properties.Value | Where-Object { "$_".Trim() }) })
-        $cols = (Import-Excel -Path $Workbook -WorksheetName $name -StartRow 1 -EndRow 1 -NoHeader).PSObject.Properties.Value
+        if ($sheets[$name].Optional -and $present -notcontains $name) {
+            $rows = @(); $cols = $sheets[$name].Columns
+        }
+        else {
+            $rows = @(Import-Excel -Path $Workbook -WorksheetName $name | Where-Object {
+                ($_.PSObject.Properties.Value | Where-Object { "$_".Trim() }) })
+            $cols = (Import-Excel -Path $Workbook -WorksheetName $name -StartRow 1 -EndRow 1 -NoHeader).PSObject.Properties.Value
+        }
         $out = foreach ($r in $rows) {
             $o = [ordered]@{}
             foreach ($c in $cols) { $o[$c] = "$($r.$c)".Trim() }
@@ -85,8 +95,13 @@ function Get-ColumnLetter { param([int]$Index) $s = ''; while ($Index -gt 0) { $
 $data = @{}
 foreach ($name in $sheets.Keys) {
     $f = Join-Path $Path $sheets[$name].File
-    if (-not (Test-Path $f)) { throw "Missing $f" }
-    $data[$name] = @(Import-Csv $f -Encoding utf8)
+    if (Test-Path $f) {
+        $data[$name] = @(Import-Csv $f -Encoding utf8)
+        # remember the header, so a CSV with no rows still gets its columns
+        $sheets[$name].Columns = @(((Get-Content $f -TotalCount 1) -replace '^\uFEFF', '') -split ',' | ForEach-Object { $_.Trim().Trim('"') })
+    }
+    elseif ($sheets[$name].Optional) { $data[$name] = @() }
+    else { throw "Missing $f" }
 }
 
 $readme = @(
@@ -98,6 +113,7 @@ $readme = @(
     [pscustomobject]@{ Rule = 'Owners';             Detail = 'The only Owner of every group is the System Administration account. Do not make people Owners.' }
     [pscustomobject]@{ Rule = 'Leavers';            Detail = 'Set Status to Leaver on the Users sheet. Do not delete the row until the script has run.' }
     [pscustomobject]@{ Rule = 'Contacts';           Detail = 'People with personal email addresses who receive a distribution list. They are not given accounts. This sheet holds personal data: keep access restricted.' }
+    [pscustomobject]@{ Rule = 'Guests';             Detail = 'People from other organisations who are invited as guests and added to a group. They are not given accounts here and are never removed by the sync. Run Invite-Guest.ps1 -FromSharePoint to invite them (it only allows addresses on approved domains). This sheet holds personal data: keep access restricted.' }
     [pscustomobject]@{ Rule = 'After editing';      Detail = 'Download the workbook, run ./Convert-Setup.ps1 -ToCsv, check the CSVs, then run Sync-M365.ps1 as a dry run before -Apply.' }
 )
 
@@ -109,6 +125,11 @@ $widths = @{ UserPrincipalName = 44; DisplayName = 28; GroupName = 40; Alias = 2
 
 foreach ($name in $sheets.Keys) {
     $rows = $data[$name]
+    if ($rows.Count -eq 0) {
+        # an empty table still needs its header row, so write one blank row (ignored by -ToCsv)
+        $blank = [ordered]@{}; foreach ($c in $sheets[$name].Columns) { $blank[$c] = '' }
+        $rows = @([pscustomobject]$blank)
+    }
     $pkg = $rows | Export-Excel -ExcelPackage $pkg -WorksheetName $name -TableName $sheets[$name].Table -TableStyle Medium2 -FreezeTopRow -NoNumberConversion * -PassThru
     $ws = $pkg.Workbook.Worksheets[$name]
     $cols = @($rows[0].PSObject.Properties.Name)
@@ -129,7 +150,7 @@ foreach ($name in $sheets.Keys) {
         $col = $cols[$i - 1]; $L = Get-ColumnLetter $i; $range = "${L}2:${L}$last"
         if ($yesno -contains $col) { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet @('yes', 'no') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody 'Choose yes or no.' }
         elseif ($lists.ContainsKey($col)) { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet ($lists[$col] -split ',') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody "Choose one of: $($lists[$col])." }
-        if ($name -in 'Memberships', 'Contacts' -and $col -eq 'GroupName') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -Formula 'Groups!$A$2:$A$1000' -ShowErrorMessage -ErrorTitle 'Group' -ErrorBody 'Pick a group from the Groups sheet.' }
+        if ($name -in 'Memberships', 'Contacts', 'Guests' -and $col -eq 'GroupName') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -Formula 'Groups!$A$2:$A$1000' -ShowErrorMessage -ErrorTitle 'Group' -ErrorBody 'Pick a group from the Groups sheet.' }
         if ($name -eq 'Memberships' -and $col -eq 'UserPrincipalName') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -Formula 'Users!$A$2:$A$1000' -ShowErrorMessage -ErrorTitle 'Person' -ErrorBody 'Pick a person from the Users sheet.' }
         if ($lower -contains $col -and $name -ne 'Memberships') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType Custom -Formula "EXACT(${L}2,LOWER(${L}2))" -ShowErrorMessage -ErrorTitle 'Lowercase only' -ErrorBody 'Email addresses must be all lowercase.' }
     }

@@ -21,7 +21,7 @@
 
 .PARAMETER FromSharePoint
     Read the setup workbook from SharePoint instead of local CSV files. The workbook is
-    downloaded to a temporary folder, turned into the four CSVs, read into memory, and the
+    downloaded to a temporary folder, turned into the CSVs, read into memory, and the
     temporary files are deleted straight away. Needs the ImportExcel module and a
     Microsoft 365 account that can open the library. The workbook is the only place the
     user data lives.

@@ -21,7 +21,7 @@ The sample rows use example.org and made-up people. Replace them with your own.
 ./Convert-Setup.ps1 -ToWorkbook
 ```
 
-The workbook has a sheet each for Users, Groups, Memberships and Contacts, plus a Read me sheet with the rules. Each sheet is a table with a frozen header, drop-down lists for the fixed values (Status, Type, Role, yes or no), pick-lists for group and person names, and a check that email addresses are lowercase. Upload it to a SharePoint library only the Digital Support Team can open. The file controls who has access to what, and it holds personal data, so treat edit access to it as admin access. SharePoint's version history is the record of who changed what.
+The workbook has a sheet each for Users, Groups, Memberships, Contacts and Guests, plus a Read me sheet with the rules. Each sheet is a table with a frozen header, drop-down lists for the fixed values (Status, Type, Role, yes or no), pick-lists for group and person names, and a check that email addresses are lowercase. Upload it to a SharePoint library only the Digital Support Team can open. The file controls who has access to what, and it holds personal data, so treat edit access to it as admin access. SharePoint's version history is the record of who changed what.
 
 To use an edited workbook, download it and convert it back. This writes the CSVs into a new folder and overwrites nothing:
 
@@ -178,7 +178,7 @@ These are the rules we follow. The ones marked (enforced) are checked by Sync-M3
 - Role business is done from the group address, not from a personal address.
 
 **People**
-- Everyone who is managed is in users.csv. Guests (people from other organisations) are not. They are invited with `Invite-Guest.ps1` and removed with `-Remove`. For many at once, list them in `guests.csv` (Email, DisplayName, GroupName) and run `./Invite-Guest.ps1 -CsvPath ./guests.csv`, dry run first. guests.csv holds personal email addresses, so keep it with the other CSVs somewhere restricted.
+- Everyone who is managed is in users.csv. Guests (people from other organisations) are not. They are invited with `Invite-Guest.ps1` and removed with `-Remove`. For many at once, list them on the Guests sheet of the workbook (Email, DisplayName, GroupName) and run `./Invite-Guest.ps1 -FromSharePoint`, dry run first, then again with `-Apply`. The sheet holds personal email addresses, so it stays in SharePoint with the rest. (`-CsvPath ./guests.csv` still works for a local file.) Only addresses on the allowed domains are invited: see `-AllowedDomains`. Taking a row off the sheet does not remove the guest: run with `-Remove -Apply` while the row is still there.
 
 ## Things to know
 
