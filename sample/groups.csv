@@ -1,0 +1,10 @@
+GroupName,Alias,Type,Visibility,CreateTeam,AllowExternalSenders,HideFromAddressBook,FollowInInbox,SendAsMembers,Description
+DIST - Trustees,dist-trustees,M365,Private,yes,no,yes,no,no,District trustee board
+DIST - Executive,dist-exec,M365,Private,yes,no,no,no,no,District executive committee
+GRP 1st Anytown - Leaders,grp-1st-anytown-leaders,M365,Private,yes,no,no,no,no,1st Anytown leadership team
+GRP 1st Anytown - Exec,grp-1st-anytown-exec,M365,Private,yes,no,no,no,no,1st Anytown executive committee
+GRP 1st Anytown - Treasurer,anytown-treasurer,M365,Private,no,yes,no,yes,yes,Role mailbox for the 1st Anytown treasurer. Whoever holds the role is a member.
+ROLE - Treasurers,role-treasurers,M365,Private,no,yes,no,yes,no,Mailing list of every treasurer across the district
+ROLE - Group Scout Leaders,role-gsl,M365,Private,no,yes,no,yes,no,Mailing list of every Group Scout Leader
+ADMIN - Platform Admins,admin-platform-admins,Security,,no,no,no,no,no,People who administer the Microsoft 365 tenant
+POLICY - Group Creators,policy-group-creators,Security,,no,no,no,no,no,Only these people can create new Microsoft 365 groups and Teams

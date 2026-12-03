@@ -1,0 +1,20 @@
+# temporary passwords: hand out, then delete. Never commit.
+new-user-credentials-*.csv
+
+# the user data lives only in the workbook in SharePoint (Digital Support Team, 'M365 setup')
+users.csv
+groups.csv
+memberships.csv
+contacts.csv
+Deal-and-Dover-M365-Setup.xlsx
+
+# run logs and old exports hold names and addresses
+sync-log-*.txt
+export-*/
+
+# local tooling
+.claude/
+
+# trustee and team documents name real people: keep them out of the scripts repo
+docs/
+*.pdf

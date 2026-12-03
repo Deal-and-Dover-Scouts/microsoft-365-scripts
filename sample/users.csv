@@ -1,0 +1,5 @@
+UserPrincipalName,DisplayName,GivenName,Surname,Department,OfficeLocation,ManagerUPN,Licence,UsageLocation,Status,JobTitle
+jane.smith@example.org,Jane Smith,Jane,Smith,1st Anytown,Anytown,,yes,GB,Active,
+sam.jones@example.org,Sam Jones,Sam,Jones,1st Anytown,Anytown,jane.smith@example.org,yes,GB,Active,
+priya.patel@example.org,Priya Patel,Priya,Patel,District,Dover,,yes,GB,Active,
+alex.old@example.org,Alex Old,Alex,Old,1st Anytown,Anytown,,yes,GB,Leaver,

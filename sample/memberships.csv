@@ -1,0 +1,14 @@
+UserPrincipalName,GroupName,Role,RoleTitle
+priya.patel@example.org,DIST - Trustees,Owner,District Commissioner
+priya.patel@example.org,DIST - Executive,Owner,
+priya.patel@example.org,ADMIN - Platform Admins,Member,
+priya.patel@example.org,POLICY - Group Creators,Member,
+priya.patel@example.org,GRP 1st Anytown - Treasurer,Owner,
+priya.patel@example.org,ROLE - Treasurers,Owner,
+priya.patel@example.org,ROLE - Group Scout Leaders,Owner,
+jane.smith@example.org,DIST - Trustees,Member,District Trustee
+jane.smith@example.org,GRP 1st Anytown - Exec,Owner,
+jane.smith@example.org,GRP 1st Anytown - Treasurer,Member,Treasurer 1st Anytown
+jane.smith@example.org,ROLE - Treasurers,Member,
+sam.jones@example.org,GRP 1st Anytown - Leaders,Owner,Section Leader 1st Anytown
+sam.jones@example.org,GRP 1st Anytown - Exec,Member,
