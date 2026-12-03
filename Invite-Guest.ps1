@@ -30,7 +30,10 @@
 
 .PARAMETER AllowedDomains
     Guests must have an address on one of these domains (or a subdomain), so nobody with a
-    personal address gets into the tenant. Defaults to scouts.org.uk and kentscouts.org.uk.
+    personal address gets into the tenant. Defaults to scouts.org.uk only. To allow another
+    organisation, list every domain you want on the command line, keeping scouts.org.uk if
+    you still need it: -AllowedDomains scouts.org.uk,otherdistrict.org.uk. To change the
+    default for good, edit the default value of this parameter in the param() block.
 
 .PARAMETER Remove
     Take the guest out of the group instead of adding them. The guest account stays.
@@ -41,6 +44,7 @@
 .EXAMPLE
     ./Invite-Guest.ps1 -Email jane.guest@example.org -DisplayName 'Jane Guest' -GroupName 'DIST - Chairperson'
     ./Invite-Guest.ps1 -CsvPath ./guests.csv
+    ./Invite-Guest.ps1 -CsvPath ./guests.csv -AllowedDomains scouts.org.uk,otherdistrict.org.uk
     ./Invite-Guest.ps1 -CsvPath ./guests.csv -Apply
 #>
 [CmdletBinding()]
@@ -49,7 +53,7 @@ param(
     [string]$GroupName,
     [string]$DisplayName,
     [string]$CsvPath,
-    [string[]]$AllowedDomains = @('scouts.org.uk', 'kentscouts.org.uk'),
+    [string[]]$AllowedDomains = @('scouts.org.uk'),
     [switch]$Remove,
     [switch]$Apply
 )
