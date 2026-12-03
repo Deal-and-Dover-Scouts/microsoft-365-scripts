@@ -55,7 +55,7 @@ $sheets = [ordered]@{
     Groups      = @{ File = 'groups.csv';      Table = 'tblGroups' }
     Memberships = @{ File = 'memberships.csv'; Table = 'tblMemberships' }
     Contacts    = @{ File = 'contacts.csv';    Table = 'tblContacts' }
-    Guests      = @{ File = 'guests.csv';      Table = 'tblGuests'; Optional = $true; Columns = @('Email', 'DisplayName', 'GroupName') }
+    Guests      = @{ File = 'guests.csv';      Table = 'tblGuests'; Optional = $true; Columns = @('Email', 'DisplayName', 'GroupName', 'Status') }
 }
 
 if ($ToCsv) {
@@ -113,7 +113,7 @@ $readme = @(
     [pscustomobject]@{ Rule = 'Owners';             Detail = 'The only Owner of every group is the System Administration account. Do not make people Owners.' }
     [pscustomobject]@{ Rule = 'Leavers';            Detail = 'Set Status to Leaver on the Users sheet. Do not delete the row until the script has run.' }
     [pscustomobject]@{ Rule = 'Contacts';           Detail = 'People with personal email addresses who receive a distribution list. They are not given accounts. This sheet holds personal data: keep access restricted.' }
-    [pscustomobject]@{ Rule = 'Guests';             Detail = 'People from other organisations who are invited as guests and added to a group. They are not given accounts here and are never removed by the sync. Run Invite-Guest.ps1 -FromSharePoint to invite them (it only allows addresses on approved domains). This sheet holds personal data: keep access restricted.' }
+    [pscustomobject]@{ Rule = 'Guests';             Detail = 'People from other organisations who are invited as guests and added to a group. They are not given accounts here and are never removed by the sync. Run Invite-Guest.ps1 -FromSharePoint to invite them (it only allows addresses on approved domains). To take a guest out of a group, set Status to Remove and run it again; delete the row afterwards. This sheet holds personal data: keep access restricted.' }
     [pscustomobject]@{ Rule = 'After editing';      Detail = 'Download the workbook, run ./Convert-Setup.ps1 -ToCsv, check the CSVs, then run Sync-M365.ps1 as a dry run before -Apply.' }
 )
 
@@ -148,7 +148,8 @@ foreach ($name in $sheets.Keys) {
     }
     for ($i = 1; $i -le $cols.Count; $i++) {
         $col = $cols[$i - 1]; $L = Get-ColumnLetter $i; $range = "${L}2:${L}$last"
-        if ($yesno -contains $col) { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet @('yes', 'no') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody 'Choose yes or no.' }
+        if ($name -eq 'Guests' -and $col -eq 'Status') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet @('Active', 'Remove') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody 'Choose Active or Remove (blank means Active).' }
+        elseif ($yesno -contains $col) { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet @('yes', 'no') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody 'Choose yes or no.' }
         elseif ($lists.ContainsKey($col)) { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -ValueSet ($lists[$col] -split ',') -ShowErrorMessage -ErrorTitle 'Value' -ErrorBody "Choose one of: $($lists[$col])." }
         if ($name -in 'Memberships', 'Contacts', 'Guests' -and $col -eq 'GroupName') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -Formula 'Groups!$A$2:$A$1000' -ShowErrorMessage -ErrorTitle 'Group' -ErrorBody 'Pick a group from the Groups sheet.' }
         if ($name -eq 'Memberships' -and $col -eq 'UserPrincipalName') { Add-ExcelDataValidationRule -Worksheet $ws -Range $range -ValidationType List -Formula 'Users!$A$2:$A$1000' -ShowErrorMessage -ErrorTitle 'Person' -ErrorBody 'Pick a person from the Users sheet.' }

@@ -9,13 +9,18 @@
     address, or volunteers who read a group's mail on a personal address.
 
     Give it one person with -Email and -GroupName, many with -CsvPath (guests.csv has
-    the columns Email, DisplayName, GroupName; DisplayName may be blank), or read the
+    the columns Email, DisplayName, GroupName and optionally Status; DisplayName may be
+    blank), or read the
     Guests sheet of the setup workbook in SharePoint with -FromSharePoint.
 
     SAFE BY DEFAULT: without -Apply nothing is changed. It only prints what it would do.
 
     Guests are not in users.csv, so Sync-M365.ps1 -Prune never removes them from a group.
-    To take their access away, run this script again with -Remove -Apply.
+    To take their access away, run this script again with -Remove -Apply for one person, or
+    set Status to Remove on their row in the Guests sheet (or guests.csv) and run it with
+    -Apply. A row with Status Remove or Active (blank means Active) is handled per row, so
+    one run can invite some people and remove others. Delete the row afterwards, or the
+    next run would not know the person was ever there.
 
 .PARAMETER Email
     The guest's own email address, for example jane.guest@example.org.
@@ -52,7 +57,8 @@
     default for good, edit the default value of this parameter in the param() block.
 
 .PARAMETER Remove
-    Take the guest out of the group instead of adding them. The guest account stays.
+    Take the guest out of the group instead of adding them. The guest account stays. This
+    applies to every person given. For one row of a sheet, set its Status to Remove instead.
 
 .PARAMETER Apply
     Actually make the changes. Without this switch it is a dry run.
@@ -62,6 +68,7 @@
     ./Invite-Guest.ps1 -CsvPath ./guests.csv
     ./Invite-Guest.ps1 -FromSharePoint
     ./Invite-Guest.ps1 -FromSharePoint -Apply
+    ./Invite-Guest.ps1 -Email jane.guest@example.org -GroupName 'DIST - Chairperson' -Remove -Apply
     ./Invite-Guest.ps1 -CsvPath ./guests.csv -AllowedDomains scouts.org.uk,otherdistrict.org.uk
     ./Invite-Guest.ps1 -CsvPath ./guests.csv -Apply
 #>
@@ -122,6 +129,10 @@ foreach ($p in $people) {
     $addr = "$($p.Email)".Trim().ToLower()
     if ($addr -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw "'$($p.Email)' is not an email address." }
     if (-not "$($p.GroupName)".Trim()) { throw "No GroupName for $addr." }
+    $st = "$($p.Status)".Trim()
+    if ($st -and $st -notin 'Active', 'Remove') { throw "$addr has Status '$st'. Use Active or Remove (or leave it blank)." }
+    # taking access away is never blocked by the domain list
+    if ($Remove -or $st -eq 'Remove') { continue }
     $dom = $addr.Split('@')[1]
     if (-not ($AllowedDomains | Where-Object { $dom -eq $_ -or $dom.EndsWith(".$_") })) { throw "$addr is not on an allowed Scouts domain ($($AllowedDomains -join ', ')). Guests need a proper Scouts email address." }
 }
@@ -161,7 +172,7 @@ foreach ($p in $people) {
         Say "$addr is already in the directory as '$($existing[0].DisplayName)' ($($existing[0].UserType))."
     }
 
-    if ($Remove) {
+    if ($Remove -or "$($p.Status)".Trim() -eq 'Remove') {
         if (-not $guestId) { Say "$addr is not in the directory, nothing to remove." 'WARN'; continue }
         if (-not $Apply) { Say "Remove $addr from '$gname'" 'DRYRUN'; continue }
         try { Remove-MgGroupMemberByRef -GroupId $group.Id -DirectoryObjectId $guestId; Say "Remove $addr from '$gname'" 'DONE' }
