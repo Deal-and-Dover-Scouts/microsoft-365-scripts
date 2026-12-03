@@ -56,6 +56,12 @@ Two things still land on this computer: the run logs (`sync-log-*.txt`, which li
 
 (Leave off `-IncludeExchange` if you do not need shared mailboxes.) It creates a new `export-<timestamp>` folder with users.csv, groups.csv, memberships.csv and `export-notes.txt`. Read the notes first. They list what was skipped (guests, dynamic groups, the Viva Engage system group, distribution lists, accounts behind shared mailboxes) and what you need to fix, such as M365 groups that have no owner.
 
+To get an editable workbook from the export, point the converter at the new folder (the export has no contacts or guests, so those two sheets start empty):
+
+```
+./Convert-Setup.ps1 -ToWorkbook -Path ./export-<timestamp> -Workbook ./Deal-and-Dover-M365-Setup.xlsx
+```
+
 Then delete rows you do not want managed (break-glass accounts, for example), fill in RoleTitle in memberships.csv, copy the three CSVs next to Sync-M365.ps1 and do a dry run. Existing job titles are kept in an `ExistingJobTitle` column for reference and the sync script leaves them alone until you add RoleTitle values.
 
 ## One-off setup

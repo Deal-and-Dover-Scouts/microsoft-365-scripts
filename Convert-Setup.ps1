@@ -9,8 +9,9 @@
     header row, drop-down lists for the fixed values (Status, Type, Role, yes/no and so on)
     and a check that email addresses are lowercase. The first sheet explains the rules.
 
-    guests.csv is optional: if it is missing, or the workbook has no Guests sheet yet, the
-    Guests sheet or CSV is written empty (headers only).
+    contacts.csv and guests.csv are optional: if one is missing, or the workbook has no such
+    sheet yet, that sheet or CSV is written empty (headers only). This is what lets you turn
+    an Export-M365.ps1 folder straight into a workbook.
 
     -ToCsv reads the workbook and writes the five CSVs into a NEW folder, so nothing you
     already have is overwritten. Copy the CSVs next to Sync-M365.ps1 once you have looked
@@ -54,7 +55,7 @@ $sheets = [ordered]@{
     Users       = @{ File = 'users.csv';       Table = 'tblUsers' }
     Groups      = @{ File = 'groups.csv';      Table = 'tblGroups' }
     Memberships = @{ File = 'memberships.csv'; Table = 'tblMemberships' }
-    Contacts    = @{ File = 'contacts.csv';    Table = 'tblContacts' }
+    Contacts    = @{ File = 'contacts.csv';    Table = 'tblContacts'; Optional = $true; Columns = @('Email', 'DisplayName', 'GroupName') }
     Guests      = @{ File = 'guests.csv';      Table = 'tblGuests'; Optional = $true; Columns = @('Email', 'DisplayName', 'GroupName', 'Status') }
 }
 
