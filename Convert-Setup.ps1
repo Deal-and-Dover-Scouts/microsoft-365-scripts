@@ -20,6 +20,20 @@
     Needs the ImportExcel module (works without Excel installed, on Mac and Windows):
         Install-Module ImportExcel -Scope CurrentUser
 
+.PARAMETER ToSharePoint
+    Upload the workbook to SharePoint (the Documents library of the Microsoft 365 group
+    -SharePointGroup, in the folder -SharePointFolder, created if it does not exist). Use it
+    with -ToWorkbook to build and upload in one go, or on its own to upload a workbook you
+    already have. It never replaces a workbook that is already there unless you add -Force
+    (SharePoint's version history keeps the old one). Needs you to be able to edit that
+    site, and the workbook must be under 4 MB.
+
+.PARAMETER SharePointGroup
+    The Microsoft 365 group whose Documents library receives the workbook. Default 'Digital Support Team'.
+
+.PARAMETER SharePointFolder
+    The folder in that library. Default 'M365 setup'.
+
 .PARAMETER Path
     Folder holding the CSVs. Defaults to the script's folder.
 
@@ -30,16 +44,22 @@
     With -ToCsv: the new folder for the CSVs. Defaults to from-workbook-<timestamp>.
 
 .PARAMETER Force
-    With -ToWorkbook: replace an existing workbook.
+    With -ToWorkbook: replace an existing local workbook. With -ToSharePoint: replace the
+    workbook already in SharePoint.
 
 .EXAMPLE
     ./Convert-Setup.ps1 -ToWorkbook
+    ./Convert-Setup.ps1 -ToWorkbook -ToSharePoint
+    ./Convert-Setup.ps1 -ToSharePoint -Workbook ./Deal-and-Dover-M365-Setup.xlsx
     ./Convert-Setup.ps1 -ToCsv -Workbook ~/Downloads/Deal-and-Dover-M365-Setup.xlsx
 #>
 [CmdletBinding()]
 param(
     [switch]$ToWorkbook,
     [switch]$ToCsv,
+    [switch]$ToSharePoint,
+    [string]$SharePointGroup = 'Digital Support Team',
+    [string]$SharePointFolder = 'M365 setup',
     [string]$Path = $PSScriptRoot,
     [string]$Workbook = (Join-Path $PSScriptRoot 'Deal-and-Dover-M365-Setup.xlsx'),
     [string]$OutDir,
@@ -47,9 +67,35 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ($ToWorkbook -eq $ToCsv) { throw 'Give exactly one of -ToWorkbook or -ToCsv.' }
+if ($ToWorkbook -and $ToCsv) { throw 'Give only one of -ToWorkbook or -ToCsv.' }
+if ($ToCsv -and $ToSharePoint) { throw '-ToSharePoint uploads a workbook, so use it with -ToWorkbook or on its own, not with -ToCsv.' }
+if (-not ($ToWorkbook -or $ToCsv -or $ToSharePoint)) { throw 'Give one of -ToWorkbook, -ToCsv or -ToSharePoint.' }
 if (-not (Get-Module -ListAvailable ImportExcel)) { throw 'Install the ImportExcel module first: Install-Module ImportExcel -Scope CurrentUser' }
 Import-Module ImportExcel
+
+function Send-ToSharePoint {
+    if (-not (Test-Path $Workbook)) { throw "Cannot find $Workbook" }
+    if ((Get-Item $Workbook).Length -gt 4MB) { throw "$Workbook is over 4 MB, which is more than this script uploads. Upload it by hand in the browser." }
+    $fileName = Split-Path $Workbook -Leaf
+    Connect-MgGraph -Scopes 'Files.ReadWrite.All', 'Group.Read.All' -NoWelcome
+    $g = Invoke-MgGraphRequest -Method GET -Uri ("https://graph.microsoft.com/v1.0/groups?`$filter=" + [uri]::EscapeDataString("displayName eq '$SharePointGroup'") + "&`$select=id")
+    if (@($g.value).Count -ne 1) { throw "Expected one group called '$SharePointGroup', found $(@($g.value).Count)." }
+    $driveId = (Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/groups/$($g.value[0].id)/drive?`$select=id").id
+    $segments = @($SharePointFolder.Split('/') | Where-Object { $_ }) + $fileName
+    $itemPath = ($segments | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
+    $uri = "https://graph.microsoft.com/v1.0/drives/$driveId/root:/${itemPath}:"
+
+    $exists = $true
+    try { $null = Invoke-MgGraphRequest -Method GET -Uri "${uri}?`$select=id" }
+    catch { if ("$($_.Exception.Message)" -match 'itemNotFound|NotFound|404') { $exists = $false } else { throw } }
+    if ($exists -and -not $Force) { throw "'$fileName' is already in the '$SharePointFolder' folder of '$SharePointGroup'. Nobody's changes were touched. Add -Force to replace it (the old version stays in SharePoint's version history), or edit that copy instead." }
+
+    $item = Invoke-MgGraphRequest -Method PUT -Uri "$uri/content" -InputFilePath $Workbook -ContentType 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    Write-Host "Uploaded '$fileName' to the '$SharePointFolder' folder of '$SharePointGroup'." -ForegroundColor Green
+    if ($item.webUrl) { Write-Host "Open it: $($item.webUrl)" }
+}
+
+if ($ToSharePoint -and -not $ToWorkbook) { Send-ToSharePoint; return }
 
 $sheets = [ordered]@{
     Users       = @{ File = 'users.csv';       Table = 'tblUsers' }
@@ -161,3 +207,4 @@ foreach ($name in $sheets.Keys) {
 $pkg.Workbook.Worksheets['Read me'].Select()
 Close-ExcelPackage $pkg
 Write-Host "Wrote $Workbook ($($sheets.Count) sheets plus a Read me)."
+if ($ToSharePoint) { Send-ToSharePoint }

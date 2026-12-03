@@ -16,7 +16,7 @@ PowerShell scripts that make a Microsoft 365 tenant (Deal and Dover Scouts) matc
 |---|---|
 | `Sync-M365.ps1` | The main script. Reads users, groups, memberships (and contacts) and makes the tenant match. Dry run unless `-Apply` |
 | `Export-M365.ps1` | Read-only. Exports the tenant to starting-point CSVs in `export-<timestamp>/` |
-| `Convert-Setup.ps1` | CSVs <-> one Excel workbook (`-ToWorkbook`, `-ToCsv`). Needs the `ImportExcel` module |
+| `Convert-Setup.ps1` | CSVs <-> one Excel workbook (`-ToWorkbook`, `-ToCsv`), and `-ToSharePoint` to upload it (refuses to overwrite without `-Force`). Needs the `ImportExcel` module |
 | `Invite-Guest.ps1` | Invites external guests (from the workbook's Guests sheet with `-FromSharePoint`, a CSV, or one `-Email`; a row with Status `Remove` is taken out of its group) and adds them to groups. `-AllowedDomains` defaults to `scouts.org.uk`; widen it on the command line, not in data files |
 | `sample/` | Fake example CSVs showing the column layout |
 

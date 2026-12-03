@@ -9,7 +9,7 @@ Starting from an existing tenant (the usual case):
 1. Do the [one-off setup](#one-off-setup) below.
 2. `./Export-M365.ps1 -IncludeExchange` writes what is in the tenant to an `export-<timestamp>` folder. Read its `export-notes.txt`.
 3. `./Convert-Setup.ps1 -ToWorkbook -Path ./export-<timestamp>` turns that folder into the workbook.
-4. Tidy the workbook (see [Starting from what is already in your tenant](#starting-from-what-is-already-in-your-tenant)), then upload it to a SharePoint library only your admins can open.
+4. Tidy the workbook (see [Starting from what is already in your tenant](#starting-from-what-is-already-in-your-tenant)), then [upload it to SharePoint](#uploading-the-workbook-to-sharepoint), a library only your admins can open.
 5. `./Sync-M365.ps1 -FromSharePoint` is a dry run. Check what it says it would do, then add `-Apply`.
 
 From then on, change the workbook and run step 5. Starting from nothing: copy `sample/` and edit the rows, then `-ToWorkbook` as above.
@@ -49,6 +49,22 @@ To use an edited workbook, download it and convert it back. This writes the CSVs
 ```
 
 Look over the CSVs, copy them next to Sync-M365.ps1, and do a dry run as usual. Needs `Install-Module ImportExcel -Scope CurrentUser`.
+
+## Uploading the workbook to SharePoint
+
+The script can do it for you:
+
+```
+./Convert-Setup.ps1 -ToSharePoint -Workbook ./Deal-and-Dover-M365-Setup.xlsx
+```
+
+(Or add `-ToSharePoint` to a `-ToWorkbook` run to build and upload in one go.) It signs you in, finds the Documents library of the Microsoft 365 group `-SharePointGroup` (default `Digital Support Team`), creates the folder `-SharePointFolder` (default `M365 setup`) if it is not there, and uploads the file. It prints a link to open it. If a workbook with that name is already there it stops and changes nothing. Add `-Force` to replace it, and the old copy stays in SharePoint's version history. You can only upload to a site you can edit.
+
+To do it by hand instead:
+1. Open the group's SharePoint site (in Teams, open the team, then Files, then Open in SharePoint; or from the Microsoft 365 admin centre choose Teams & groups, then the group, then its site).
+2. Choose **Documents**. Open the `M365 setup` folder, or choose **New**, **Folder** to make it.
+3. Choose **Upload**, **Files**, and pick the workbook. Or drag the file into the browser window.
+4. Check that the library is only open to your admins: **Settings**, **Site permissions**. The workbook decides who gets access to what, and holds personal data.
 
 ## The workbook lives in SharePoint
 
