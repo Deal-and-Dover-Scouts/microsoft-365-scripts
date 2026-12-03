@@ -239,3 +239,7 @@ These are the rules we follow. The ones marked (enforced) are checked by Sync-M3
 - New users get a random temporary password and must change it at first sign-in. The passwords land in `new-user-credentials-<timestamp>.csv`. Treat it like a password list: hand them out securely and delete the file.
 - These CSVs hold names of members and leaders. Keep them somewhere with restricted access (not in email), and delete old copies.
 - Each run writes a log file next to the script.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The scripts change a live Microsoft 365 tenant: read what a dry run says before you use `-Apply`, because the licence gives no warranty.
