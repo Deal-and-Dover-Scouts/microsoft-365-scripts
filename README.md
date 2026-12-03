@@ -1,6 +1,20 @@
 # M365 sync kit
 
-Three CSV files describe your people, your groups and who is in what. One script makes Microsoft 365 match them. You manage the spreadsheet, the script does the clicking.
+Your people, your groups and who is in what are described in one Excel workbook (or the CSV files it is made from). One script makes Microsoft 365 match it. You manage the spreadsheet, the script does the clicking.
+
+## Quick start
+
+Starting from an existing tenant (the usual case):
+
+1. Do the [one-off setup](#one-off-setup) below.
+2. `./Export-M365.ps1 -IncludeExchange` writes what is in the tenant to an `export-<timestamp>` folder. Read its `export-notes.txt`.
+3. `./Convert-Setup.ps1 -ToWorkbook -Path ./export-<timestamp>` turns that folder into the workbook.
+4. Tidy the workbook (see [Starting from what is already in your tenant](#starting-from-what-is-already-in-your-tenant)), then upload it to a SharePoint library only your admins can open.
+5. `./Sync-M365.ps1 -FromSharePoint` is a dry run. Check what it says it would do, then add `-Apply`.
+
+From then on, change the workbook and run step 5. Starting from nothing: copy `sample/` and edit the rows, then `-ToWorkbook` as above.
+
+The defaults in the scripts (SharePoint group `Digital Support Team`, folder `M365 setup`, workbook `Deal-and-Dover-M365-Setup.xlsx`, and the house rules below) are Deal and Dover's. Use `-SharePointGroup`, `-SharePointFolder` and `-WorkbookName` for yours, and treat the house rules as examples.
 
 ## What is in the folder
 
@@ -9,7 +23,12 @@ Three CSV files describe your people, your groups and who is in what. One script
 | users.csv | One row per person: name, home group, office, manager, licence, status |
 | groups.csv | One row per Team, group, security group or shared mailbox |
 | memberships.csv | One row per person per group. This is where multiple teams and roles live |
-| Sync-M365.ps1 | The script |
+| contacts.csv | Optional. Outside people who receive a distribution list's mail |
+| guests.csv | Optional. People from other organisations to invite as guests |
+| Sync-M365.ps1 | Makes the tenant match the data |
+| Export-M365.ps1 | Read only. Writes the tenant's current state out as CSVs |
+| Convert-Setup.ps1 | CSVs to the workbook and back |
+| Invite-Guest.ps1 | Invites guests and puts them in groups |
 
 The sample rows use example.org and made-up people. Replace them with your own.
 
@@ -69,7 +88,9 @@ Then delete rows you do not want managed (break-glass accounts, for example), fi
 1. Install PowerShell 7 on the computer you will run this from.
 2. In PowerShell 7 run `Install-Module Microsoft.Graph -Scope CurrentUser`.
 3. If you want shared mailboxes and hidden groups, also run `Install-Module ExchangeOnlineManagement -Scope CurrentUser`.
-4. Put the four files in one folder. Open the CSVs in Excel and save as CSV UTF-8 (not plain CSV) so accented names survive.
+4. To use the workbook, also run `Install-Module ImportExcel -Scope CurrentUser`.
+5. You sign in as yourself when a script asks, and you need an admin role that can create users and groups (for example User Administrator plus Groups Administrator, or Global Administrator), plus Exchange Administrator for `-IncludeExchange`. The first run asks you to consent to the Microsoft Graph permissions it needs. Nothing is stored; there is no app registration or secret.
+6. If you work from CSVs, put the scripts and the CSVs in one folder. Open the CSVs in Excel and save as CSV UTF-8 (not plain CSV) so accented names survive.
 
 ## Running it
 
@@ -156,6 +177,10 @@ An optional column. Put extra email addresses for a person in it (separated by `
 | SendAsMembers | `yes` lets members send as the group address and removes that right from people who leave the role (needs `-IncludeExchange`) |
 
 Suggested naming: `DIST - ...` for district bodies, `GRP name - ...` for group teams, `ROLE - ...` for cross-cutting role lists, `ADMIN - ...` and `POLICY - ...` for security groups. The prefix makes everything sort sensibly, which matters because Business Basic cannot enforce a naming policy.
+
+## Guests sheet (guests.csv)
+
+People from other organisations, invited as guests and added to a group by `Invite-Guest.ps1`. Columns: Email, DisplayName (may be blank), GroupName, Status (`Active`, or `Remove` to take them out of that group; blank means Active). Guests must have an address on an allowed domain (`-AllowedDomains`, default `scouts.org.uk`). See the People rule below for how to run it.
 
 ## Contacts.csv
 
